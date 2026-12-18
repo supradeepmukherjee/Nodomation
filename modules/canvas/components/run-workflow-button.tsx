@@ -7,35 +7,40 @@ import { Button } from "@/components/ui/button";
 
 type RunWorkflowButtonProps = {
     workflowId: string;
-};
-
-export function RunWorkflowButton({ workflowId }: RunWorkflowButtonProps) {
+    onRunStarted?: (executionId: string) => void;
+  };
+  
+  export function RunWorkflowButton({
+    workflowId,
+    onRunStarted,
+  }: RunWorkflowButtonProps) {
     const [pending, startTransition] = useTransition();
     const [message, setMessage] = useState<string | null>(null);
-
+  
     function handleRun() {
-        setMessage(null);
-        startTransition(async () => {
-            try {
-                const executionId = await triggerWorkflow(workflowId);
-                setMessage(`Run started (${executionId.slice(0, 8)}…)`);
-            } catch (err: any) {
-                setMessage(err?.message ?? "Run failed");
-            }
-        });
+      setMessage(null);
+      startTransition(async () => {
+        try {
+          const executionId = await triggerWorkflow(workflowId);
+          onRunStarted?.(executionId);
+          setMessage(`Run started (${executionId.slice(0, 8)}…)`);
+        } catch (err: any) {
+          setMessage(err?.message ?? "Run failed");
+        }
+      });
     }
-
+  
     return (
-        <div className="flex items-center gap-2">
-            <Button size="sm" variant="secondary" disabled={pending} onClick={handleRun}>
-                <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />
-                {pending ? "Running…" : "Run"}
-            </Button>
-            {message && (
-                <span className="max-w-45 truncate text-xs text-muted-foreground">
-                    {message}
-                </span>
-            )}
-        </div>
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="secondary" disabled={pending} onClick={handleRun}>
+          <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />
+          {pending ? "Running…" : "Run"}
+        </Button>
+        {message && (
+          <span className="max-w-45 truncate text-xs text-muted-foreground">
+            {message}
+          </span>
+        )}
+      </div>
     );
-}
+  }

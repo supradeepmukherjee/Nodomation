@@ -1,7 +1,7 @@
-
 import prisma from "@/lib/db";
 import type { WorkflowNode } from "@/modules/canvas/lib/types";
 import type { WorkflowStateType } from "@/modules/engine/lib/state";
+import { publishNodeStatus } from "@/modules/inngest/realtime/publish-node-status";
 import { runNode } from "@/modules/nodes/executors";
 
 function pickBranch(nodeType: string, config: Record<string, string>, item: any) {
@@ -39,9 +39,11 @@ export async function executeCanvasNode(
             nodeName: label,
             nodeType,
             status: "RUNNING",
-            input: state.item,
+            input: state.item as any,
         },
     });
+
+    await publishNodeStatus(executionId, { nodeId: node.id, status: "running" });
 
     try {
         if (nodeType === "if" || nodeType === "switch") {
@@ -52,9 +54,15 @@ export async function executeCanvasNode(
                 where: { id: step.id },
                 data: {
                     status: "SUCCESS",
-                    output: output,
+                    output: output as any,
                     finishedAt: new Date(),
                 },
+            });
+
+            await publishNodeStatus(executionId, {
+                nodeId: node.id,
+                status: "success",
+                output,
             });
 
             return { branch, item: state.item };
@@ -66,9 +74,15 @@ export async function executeCanvasNode(
             where: { id: step.id },
             data: {
                 status: "SUCCESS",
-                output: item,
+                output: item as any,
                 finishedAt: new Date(),
             },
+        });
+
+        await publishNodeStatus(executionId, {
+            nodeId: node.id,
+            status: "success",
+            output: item,
         });
 
         return {
@@ -76,11 +90,13 @@ export async function executeCanvasNode(
             nodeResults: { [node.id]: item },
         };
     } catch (err: any) {
+        const error = err?.message ?? String(err);
+
         await prisma.executionStep.update({
             where: { id: step.id },
             data: {
                 status: "ERROR",
-                error: err?.message ?? String(err),
+                error,
                 finishedAt: new Date(),
             },
         });
@@ -88,6 +104,12 @@ export async function executeCanvasNode(
         await prisma.execution.update({
             where: { id: executionId },
             data: { status: "ERROR", finishedAt: new Date() },
+        });
+
+        await publishNodeStatus(executionId, {
+            nodeId: node.id,
+            status: "error",
+            error,
         });
 
         throw err;
