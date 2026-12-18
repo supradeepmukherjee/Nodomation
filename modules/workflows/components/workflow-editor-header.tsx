@@ -49,7 +49,7 @@ export function WorkflowEditorHeader({ workflow }: WorkflowEditorHeaderProps) {
                             </Button>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                            Visual canvas editor · Phase 3
+                            Visual canvas editor
                         </p>
                     </div>
                 </div>
