@@ -1,16 +1,13 @@
-import React from 'react'
-import { ModeToggle } from '@/components/ui/mode-toggle'
-import { requireAuth } from '@/modules/auth/actions'
+import { requireAuth } from '@/modules/auth/actions';
+import { AppShell } from '@/modules/workflows/components/app-shell';
+import React from 'react';
 
 const AppLayout = async ({ children }: { children: React.ReactNode }) => {
     const user = await requireAuth();
     return (
-        <div>
-            <div className="absolute top-4 right-4">
-                <ModeToggle />
-            </div>
+        <AppShell user={user}>
             {children}
-        </div>
+        </AppShell>
     )
 }
 
