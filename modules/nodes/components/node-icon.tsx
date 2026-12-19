@@ -34,7 +34,7 @@ const ICONS: Record<string, IconType> = {
     "notion-create-page": SiNotion,
     "google-calendar-event": SiGooglecalendar,
     openai: TbBrandOpenai,
-    claude: SiClaude,
+    // claude: SiClaude,
     gemini: SiGooglegemini,
 };
 
@@ -52,7 +52,7 @@ const COLORS: Record<string, { icon: string; bg: string }> = {
     "notion-create-page": { icon: "text-[#000000] dark:text-white", bg: "bg-black/6 dark:bg-white/10" },
     "google-calendar-event": { icon: "text-[#4285F4]", bg: "bg-[#4285F4]/12" },
     openai: { icon: "text-[#10A37F]", bg: "bg-[#10A37F]/12" },
-    claude: { icon: "text-[#D97757]", bg: "bg-[#D97757]/12" },
+    // claude: { icon: "text-[#D97757]", bg: "bg-[#D97757]/12" },
     gemini: { icon: "text-[#8E75B2]", bg: "bg-[#8E75B2]/12" },
 };
 

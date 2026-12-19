@@ -119,12 +119,16 @@ export const NODE_TYPES: NodeType[] = [
   {
     type: "ai",
     label: "AI",
-    description: "OpenAI, Claude, or Gemini — pick a provider in config",
+    description: "OpenAI,Claude, or Gemini — pick a provider in config",
     category: "ai",
     inputs: [{ id: "in" }],
     outputs: [{ id: "out" }],
     config: [
-      { key: "provider", label: "Provider", type: "select", options: ["openai", "claude", "gemini"] },
+      {
+        key: "provider", label: "Provider", type: "select", options: ["openai",
+          // "claude",
+          "gemini"]
+      },
       { key: "prompt", label: "Prompt", type: "textarea", placeholder: "Summarize: {{text}}" },
     ],
     sampleFields: ["summary", "content", "response"],

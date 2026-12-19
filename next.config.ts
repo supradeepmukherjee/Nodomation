@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  allowedDevOrigins: ['cuddly-selector-stubbed.ngrok-free.dev']
 };
 
 export default nextConfig;
