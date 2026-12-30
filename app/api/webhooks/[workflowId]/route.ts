@@ -1,3 +1,5 @@
+import { limitDelivery } from "@/modules/webhooks/lib/rate-limit";
+import { invalidBody, parseObject } from "@/modules/webhooks/lib/body";
 import prisma from "@/lib/db";
 import { parseWorkflowGraph } from "@/modules/canvas/lib/parse-graph";
 import { startWorkflowExecution } from "@/modules/engine/lib/start-execution";
@@ -27,15 +29,20 @@ export async function POST(
         return Response.json({ error: "Invalid webhook secret" }, { status: 401 });
     }
 
-    const body = await request.json().catch(() => ({}));
+    const body = parseObject(await request.text());
+    if (!body) return invalidBody();
+    const limited = limitDelivery(workflowId);
+    if (limited) return limited;
     const executionId = await startWorkflowExecution(
         workflowId,
         "WEBHOOK",
-        body as Record<string, unknown>,
+        body,
     );
 
     return Response.json({ executionId }, { status: 202 });
 }
+
+export const PUT = POST;
 
 export async function GET(
     _request: Request,

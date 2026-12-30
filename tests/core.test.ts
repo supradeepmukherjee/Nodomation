@@ -1,3 +1,4 @@
+import { limitDelivery } from "@/modules/webhooks/lib/rate-limit";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -119,4 +120,18 @@ test("edge animation follows the source and preserves unrelated styles", () => {
     assert.ok(live.animated);
     assert.equal(live.style?.opacity, 0.5);
     assert.equal(applyEdgeExecutionOverlay([edge], { b: { status: "running" } }, true)[0].animated, false);
+});
+
+test("webhook verification fails closed without secrets", () => {
+    delete process.env.GITHUB_WEBHOOK_SECRET;
+    delete process.env.TELEGRAM_WEBHOOK_SECRET;
+    assert.equal(verifyGithubSignature("{}", null), false);
+    assert.equal(verifyTelegramSecret(new Request("https://example.org")), false);
+});
+
+test("delivery limits expire and are scoped per endpoint", () => {
+    for (let i = 0; i < 120; i++) assert.equal(limitDelivery("a", 0), undefined);
+    assert.equal(limitDelivery("a", 1)?.status, 429);
+    assert.equal(limitDelivery("b", 1), undefined);
+    assert.equal(limitDelivery("a", 60000), undefined);
 });

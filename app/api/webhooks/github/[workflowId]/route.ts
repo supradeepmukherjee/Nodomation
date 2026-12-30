@@ -1,3 +1,5 @@
+import { limitDelivery } from "@/modules/webhooks/lib/rate-limit";
+import { invalidBody, parseObject } from "@/modules/webhooks/lib/body";
 import prisma from "@/lib/db";
 import { parseWorkflowGraph } from "@/modules/canvas/lib/parse-graph";
 import { startWorkflowExecution } from "@/modules/engine/lib/start-execution";
@@ -32,12 +34,15 @@ export async function POST(
         return Response.json({ error: "Workflow has no GitHub trigger" }, { status: 400 });
     }
 
+    if (!parseObject(rawBody)) return invalidBody();
     const eventName = request.headers.get("x-github-event") ?? "";
     if (eventName === "ping") {
         return Response.json({ ok: true, ping: true }, { status: 200 });
     }
 
     const payload = parseGithubEvent(rawBody, eventName);
+    const limited = limitDelivery(workflowId);
+    if (limited) return limited;
     const executionId = await startWorkflowExecution(workflowId, "GITHUB", payload);
 
     return Response.json({ executionId }, { status: 202 });

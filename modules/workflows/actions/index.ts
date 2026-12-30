@@ -5,8 +5,7 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import prisma from "@/lib/db";
 import { requireAuth } from "@/modules/auth/actions";
-import { inngest } from "@/modules/inngest/client";
-import { workflowTriggered } from "@/modules/inngest/events";
+import { startWorkflowExecution } from "@/modules/engine/lib/start-execution";
 import { getWorkflowTemplate } from "@/modules/workflows/lib/templates";
 import { parseWorkflowGraph } from "@/modules/canvas/lib/parse-graph";
 import { ensureTelegramWebhook } from "@/modules/webhooks/lib/telegram";
@@ -138,21 +137,5 @@ export async function triggerWorkflow(workflowId: string) {
 
     if (!workflow) throw new Error("Workflow not found");
 
-    const execution = await prisma.execution.create({
-        data: {
-            workflowId,
-            trigger: "MANUAL",
-            status: "RUNNING",
-        },
-    });
-
-    await inngest.send(
-        workflowTriggered.create({
-            workflowId,
-            executionId: execution.id,
-            trigger: "MANUAL",
-        }),
-    );
-
-    return execution.id;
+    return startWorkflowExecution(workflowId, "MANUAL");
 }

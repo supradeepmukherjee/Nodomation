@@ -1,11 +1,11 @@
+import { limitDelivery } from "@/modules/webhooks/lib/rate-limit";
+import { invalidBody, parseObject } from "@/modules/webhooks/lib/body";
 import {
     findActiveWorkflowsByTrigger,
     startActiveTriggerWorkflows,
 } from "@/modules/webhooks/lib/dispatch";
 import {
-    getTelegramWebhookInfo,
     parseTelegramUpdate,
-    ensureTelegramWebhook,
     verifyTelegramSecret,
 } from "@/modules/webhooks/lib/telegram";
 import { getWebhookBaseUrl, isPublicWebhookUrl } from "@/modules/webhooks/lib/public-url";
@@ -13,28 +13,12 @@ import { getWebhookBaseUrl, isPublicWebhookUrl } from "@/modules/webhooks/lib/pu
 export async function GET() {
     const active = await findActiveWorkflowsByTrigger("telegram-trigger");
     const baseUrl = getWebhookBaseUrl();
-    let webhookInfo: unknown = null;
-    let registeredUrl: string | null = isPublicWebhookUrl(baseUrl)
-        ? `${baseUrl}/api/webhooks/telegram`
-        : null;
-    let error: string | null = null;
-
-    try {
-        if (active.length > 0) {
-            registeredUrl = await ensureTelegramWebhook();
-        }
-        webhookInfo = await getTelegramWebhookInfo();
-    } catch (err) {
-        error = err instanceof Error ? err.message : String(err);
-    }
-
+    const registeredUrl = isPublicWebhookUrl(baseUrl) ? baseUrl + "/api/webhooks/telegram" : null;
     return Response.json({
         ok: true,
         listening: active.length > 0,
         activeWorkflows: active.length,
         registeredUrl,
-        webhookInfo,
-        error,
     });
 }
 
@@ -43,13 +27,16 @@ export async function POST(request: Request) {
         return Response.json({ error: "Invalid Telegram secret" }, { status: 401 });
     }
 
-    const update = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const update = parseObject(await request.text());
+    if (!update) return invalidBody();
     const payload = parseTelegramUpdate(update);
 
     if (payload.ignore) {
         return Response.json({ ok: true, ignored: true }, { status: 200 });
     }
 
+    const limited = limitDelivery("telegram");
+    if (limited) return limited;
     const started = await startActiveTriggerWorkflows("telegram-trigger", "TELEGRAM", {
         message: payload.message,
         text: payload.text,

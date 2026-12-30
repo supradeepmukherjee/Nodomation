@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 export function verifyGithubSignature(rawBody: string, signature: string | null) {
     const secret = process.env.GITHUB_WEBHOOK_SECRET?.trim();
-    if (!secret) return true;
+    if (!secret) return false;
     if (!signature?.startsWith("sha256=")) return false;
 
     const digest = `sha256=${createHmac("sha256", secret).update(rawBody).digest("hex")}`;

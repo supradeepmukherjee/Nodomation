@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  allowedDevOrigins: ['cuddly-selector-stubbed.ngrok-free.dev']
+  allowedDevOrigins: process.env.ALLOWED_DEV_ORIGINS?.split(",").map(host => host.trim()).filter(Boolean) ?? []
 };
 
 export default nextConfig;

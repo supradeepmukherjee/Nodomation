@@ -47,7 +47,7 @@ export function parseTelegramUpdate(update: Record<string, unknown>) {
 
 export function verifyTelegramSecret(request: Request) {
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
-    if (!secret) return true;
+    if (!secret) return false;
     return request.headers.get(TELEGRAM_SECRET_HEADER) === secret;
 }
 
@@ -65,12 +65,13 @@ export async function registerTelegramWebhook() {
     }
 
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+    if (!secret) throw new Error("TELEGRAM_WEBHOOK_SECRET is required");
     const res = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
             url: `${baseUrl}/api/webhooks/telegram`,
-            secret_token: secret || undefined,
+            secret_token: secret,
             allowed_updates: [
                 "message",
                 "edited_message",
@@ -89,25 +90,7 @@ export async function registerTelegramWebhook() {
     return `${baseUrl}/api/webhooks/telegram`;
 }
 
-export async function getTelegramWebhookInfo() {
-    const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-    if (!token) return null;
-
-    const res = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`);
-    return res.json() as Promise<{
-        ok?: boolean;
-        result?: { url?: string; last_error_message?: string };
-    }>;
-}
-
+// Telegram does not expose its configured secret. Refresh it on activation.
 export async function ensureTelegramWebhook() {
-    const baseUrl = getWebhookBaseUrl();
-    const expected = isPublicWebhookUrl(baseUrl)
-        ? `${baseUrl}/api/webhooks/telegram`
-        : "";
-    const info = await getTelegramWebhookInfo();
-    if (expected && info?.result?.url === expected) {
-        return expected;
-    }
     return registerTelegramWebhook();
 }

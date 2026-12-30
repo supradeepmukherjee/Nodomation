@@ -31,7 +31,7 @@ Nodomation is a visual workflow automation app for connecting triggers, AI, rout
 
 ### Prerequisites
 
-- Node.js 20 or later
+- Node.js 22.12+ (22.x or 24.x recommended)
 - npm
 - A PostgreSQL database
 - Optional provider credentials for the integrations you want to use
@@ -44,39 +44,9 @@ npm install
 
 ### 2. Configure environment variables
 
-Create a `.env.local` file in the project root:
+Copy `.env.example` to `.env.local`. Set the database URL, app URLs, a random Better Auth secret of at least 32 bytes, and OAuth credentials for sign-in. Configure AI and action providers only as needed. Prisma loads shell variables first, then `.env.local`, then `.env`.
 
-```dotenv
-# Application
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-BETTER_AUTH_URL=http://localhost:3000
-
-# PostgreSQL
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
-
-# Better Auth social providers
-GITHUB_CLIENT_ID=your_github_oauth_client_id
-GITHUB_CLIENT_SECRET=your_github_oauth_client_secret
-GOOGLE_CLIENT_ID=your_google_oauth_client_id
-GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
-
-# AI providers
-OPENAI_API_KEY=your_openai_api_key
-GOOGLE_API_KEY=your_google_api_key
-
-# Integrations
-GITHUB_TOKEN=your_github_personal_access_token
-GITHUB_WEBHOOK_SECRET=your_github_webhook_secret
-TELEGRAM_BOT_TOKEN=your_telegram_bot_token
-TELEGRAM_WEBHOOK_SECRET=your_telegram_webhook_secret
-NOTION_TOKEN=your_notion_integration_token
-NOTION_PARENT_PAGE_ID=your_notion_parent_page_id
-
-# Public URL used for Telegram and GitHub webhook registration
-WEBHOOK_BASE_URL=http://localhost:3000
-```
-
-`DATABASE_URL`, `BETTER_AUTH_URL`, and at least one configured AI provider are needed for the core app. Other credentials are only required by the integrations that use them.
+Set the corresponding webhook secret for GitHub and Telegram. Both reject requests when their secret is missing. Use a public HTTPS webhook URL and reactivate Telegram workflows after rotating the secret. For a development tunnel, put its hostname in `ALLOWED_DEV_ORIGINS`.
 
 For Google sign-in, the app requests the `https://www.googleapis.com/auth/calendar.events` scope.
 
@@ -84,7 +54,7 @@ For Google sign-in, the app requests the `https://www.googleapis.com/auth/calend
 
 ```bash
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 ```
 
 ### 4. Start the app
@@ -98,8 +68,16 @@ Open [http://localhost:3000](http://localhost:3000).
 To run workflow functions through the local Inngest development environment, start it alongside the Next.js server:
 
 ```bash
-npx inngest-cli@latest dev
+npx inngest dev
 ```
+
+Use the committed migrations on a fresh database. If an existing database was initialized with db push, baseline its schema before applying migrations. For production, remove INNGEST_DEV and configure the Inngest event and signing keys.
+
+## Request limits
+
+Webhook bodies must be JSON objects. Configure a generic webhook node secret and send it in the x-webhook-secret header to require authentication. A blank generic secret leaves the endpoint public. Each process accepts up to 120 deliveries per minute per workflow endpoint or shared provider endpoint. Use a gateway for shared limits across replicas and request size limits.
+
+HTTP nodes allow public HTTP and HTTPS destinations, reject redirects and embedded credentials, and use a 15-second timeout and a 5 MiB response limit. Server-level integration tokens are shared by workflow authors. Restrict access to trusted users.
 
 ## Workflow nodes
 
@@ -135,4 +113,11 @@ npm run dev    # Start the Next.js development server
 npm run build  # Create a production build
 npm run start  # Start the production server
 npm run lint   # Run ESLint
+npm run typecheck
+npm test       # Unit and mocked integration tests
+npm run test:e2e # Production browser and API tests
 ```
+
+## End-to-end tests
+
+Use a disposable local PostgreSQL instance at `postgresql://tester@127.0.0.1:55439/postgres` as in the CI workflow. Set DATABASE_URL to that exact URL in the shell, run `npx prisma migrate deploy`, then `npm run build` and `npx playwright install chromium`. Run `npm run test:e2e`. Playwright starts Next.js on port 3198 and Inngest on 18288. The tests create temporary users and workflows and remove them afterward. If npm skipped the Inngest installer, run `npm rebuild --ignore-scripts=false inngest-cli`.

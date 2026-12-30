@@ -1,3 +1,5 @@
+import { limitDelivery } from "@/modules/webhooks/lib/rate-limit";
+import { invalidBody, parseObject } from "@/modules/webhooks/lib/body";
 import {
     findActiveWorkflowsByTrigger,
     startActiveTriggerWorkflows,
@@ -28,12 +30,15 @@ export async function POST(request: Request) {
         return Response.json({ error: "Invalid GitHub signature" }, { status: 401 });
     }
 
+    if (!parseObject(rawBody)) return invalidBody();
     const eventName = request.headers.get("x-github-event") ?? "";
     if (eventName === "ping") {
         return Response.json({ ok: true, ping: true }, { status: 200 });
     }
 
     const payload = parseGithubEvent(rawBody, eventName);
+    const limited = limitDelivery("github");
+    if (limited) return limited;
     const started = await startActiveTriggerWorkflows("github-trigger", "GITHUB", payload);
 
     return Response.json(

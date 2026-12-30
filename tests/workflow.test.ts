@@ -1,3 +1,4 @@
+import * as undici from "undici";
 import { test, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import Module from "node:module";
@@ -25,6 +26,8 @@ function assertFields(actual: unknown, expected: Record<string, unknown>) {
 function queryMock<T>(handler: () => Promise<T>) {
     return mock.fn<(query: unknown) => Promise<T>>(handler);
 }
+
+stub("undici", { ...undici, fetch: (url: string, init: RequestInit) => globalThis.fetch(url, init) });
 
 const create = queryMock(async () => ({ id: "run" }));
 const update = queryMock(async () => ({}));
@@ -287,5 +290,32 @@ for (const type of ["google-calendar-event", "telegram-send", "notion-create-pag
         process.env.TELEGRAM_BOT_TOKEN = process.env.NOTION_TOKEN = process.env.GITHUB_TOKEN = "fake";
         captureRequest({ message: "denied", description: "denied", error: { message: "denied" } }, 403);
         await assert.rejects(runNode(type, { chatId: "1", parentId: "p", repo: "a/b" }, {}, { userId: "owner" }), /denied/);
+    });
+}
+
+for (const body of ["{", "", "null", "[]", "42", '{"id":7}']) {
+    test("webhook PUT validates " + JSON.stringify(body), async () => {
+        workflow.findFirst.mock.mockImplementation(async () => ({ nodes: [node("webhook-trigger")] }));
+        const response = await webhook.PUT(new Request("https://example.org", { method: "PUT", body }), context);
+        const valid = body.includes("id");
+        assert.equal(response.status, valid ? 202 : 400);
+        assert.equal(create.mock.callCount(), Number(valid));
+        assert.equal(send.mock.callCount(), Number(valid));
+    });
+}
+
+test("dispatch failure closes the execution", async () => {
+    workflow.findFirst.mock.mockImplementation(async () => ({ nodes: [node("webhook-trigger")] }));
+    send.mock.mockImplementationOnce(async () => { throw new Error("offline"); });
+    await assert.rejects(webhook.POST(new Request("https://example.org", { method: "POST", body: "{}" }), context), /offline/);
+    const query = update.mock.calls[0].arguments[0] as { data: { finishedAt: Date } };
+    assertFields(query, { where: { id: "run" } });
+    assertFields(query.data, { status: "ERROR" });
+    assert.ok(query.data.finishedAt instanceof Date);
+});
+
+for (const url of ["http://127.1", "http://[::1]", "http://[::ffff:192.168.1.2]", "http://169.254.169.254", "file:///private"]) {
+    test("HTTP blocks " + url, async () => {
+        await assert.rejects(runNode("http-request", { url }, {}), /public HTTP/);
     });
 }

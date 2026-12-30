@@ -1,3 +1,5 @@
+import { limitDelivery } from "@/modules/webhooks/lib/rate-limit";
+import { invalidBody, parseObject } from "@/modules/webhooks/lib/body";
 import prisma from "@/lib/db";
 import { parseWorkflowGraph } from "@/modules/canvas/lib/parse-graph";
 import { startWorkflowExecution } from "@/modules/engine/lib/start-execution";
@@ -30,12 +32,15 @@ export async function POST(
         return Response.json({ error: "Workflow has no Telegram trigger" }, { status: 400 });
     }
 
-    const update = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const update = parseObject(await request.text());
+    if (!update) return invalidBody();
     const parsed = parseTelegramUpdate(update);
     if (parsed.ignore) {
         return Response.json({ ok: true, ignored: true }, { status: 200 });
     }
 
+    const limited = limitDelivery(workflowId);
+    if (limited) return limited;
     const executionId = await startWorkflowExecution(workflowId, "TELEGRAM", {
         message: parsed.message,
         text: parsed.text,

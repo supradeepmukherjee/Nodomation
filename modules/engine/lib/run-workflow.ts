@@ -9,19 +9,19 @@ export async function runWorkflow(executionId: string) {
         include: { workflow: true },
     });
 
-    const { nodes, edges } = parseWorkflowGraph(
-        execution.workflow.nodes,
-        execution.workflow.edges,
-    );
-
-    const app = compileWorkflow(
-        nodes,
-        edges,
-        executionId,
-        execution.workflow.userId,
-    );
-
     try {
+        const { nodes, edges } = parseWorkflowGraph(
+            execution.workflow.nodes,
+            execution.workflow.edges,
+        );
+
+        const app = compileWorkflow(
+            nodes,
+            edges,
+            executionId,
+            execution.workflow.userId,
+        );
+
         const result = await app.invoke({
             item: execution.data ?? {},
             branch: "",

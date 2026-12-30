@@ -1,6 +1,6 @@
+import { publicRequest } from "./public-http";
 import { interpolate } from "@/modules/engine/lib/template";
 
-/** HTTP Request — one fetch call, no abstractions */
 export async function runHttpRequest(config: Record<string, string>, item: Record<string, unknown>) {
     const url = interpolate(config.url ?? "", item);
     const method = config.method ?? "GET";
@@ -9,12 +9,8 @@ export async function runHttpRequest(config: Record<string, string>, item: Recor
             ? interpolate(config.body, item)
             : undefined;
 
-    const res = await fetch(url, {
-        method,
-        headers: body ? { "Content-Type": "application/json" } : undefined,
-        body,
-    });
+    const res = await publicRequest(url, method, body);
 
-    const data = await res.json();
+    const data = res.status === 204 ? null : await res.json();
     return { ...item, data, status: res.status };
 }

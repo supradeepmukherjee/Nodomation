@@ -19,14 +19,22 @@ export async function startWorkflowExecution(
         },
     });
 
-    await inngest.send(
-        workflowTriggered.create({
-            workflowId,
-            executionId: execution.id,
-            trigger,
-            input,
-        }),
-    );
+    try {
+        await inngest.send(
+            workflowTriggered.create({
+                workflowId,
+                executionId: execution.id,
+                trigger,
+                input,
+            }),
+        );
+    } catch (error) {
+        await prisma.execution.update({
+            where: { id: execution.id },
+            data: { status: "ERROR", finishedAt: new Date() },
+        });
+        throw error;
+    }
 
     return execution.id;
 }
