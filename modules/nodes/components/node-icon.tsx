@@ -10,7 +10,6 @@ import {
     LuWebhook,
 } from "react-icons/lu";
 import {
-    SiClaude,
     SiGithub,
     SiGooglegemini,
     SiGooglecalendar,

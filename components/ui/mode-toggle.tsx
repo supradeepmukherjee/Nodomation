@@ -30,16 +30,14 @@ function ThemeIcon({ className }: { className?: string }) {
     )
 }
 
+const subscribe = () => () => {}
+
 export function ModeToggle({
     className,
     ...props
 }: React.ComponentProps<typeof Button>) {
     const { resolvedTheme, setTheme } = useTheme()
-    const [mounted, setMounted] = React.useState(false)
-
-    React.useEffect(() => {
-        setMounted(true)
-    }, [])
+    const mounted = React.useSyncExternalStore(subscribe, () => true, () => false)
 
     const isDark = mounted && resolvedTheme === "dark"
 

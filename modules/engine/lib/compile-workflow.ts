@@ -23,7 +23,12 @@ export function compileWorkflow(
     executionId: string,
     userId: string,
 ) {
-    const graph = new StateGraph(WorkflowState);
+    const graph = new StateGraph<
+        typeof WorkflowState,
+        typeof WorkflowState.State,
+        typeof WorkflowState.Update,
+        string
+    >(WorkflowState);
 
     for (const node of nodes) {
         graph.addNode(node.id, async (state) =>

@@ -1,3 +1,4 @@
+import type { Prisma } from "@/lib/generated/prisma/client";
 import prisma from "@/lib/db";
 import type { TriggerType } from "@/lib/generated/prisma/client";
 import { inngest } from "@/modules/inngest/client";
@@ -14,7 +15,7 @@ export async function startWorkflowExecution(
             workflowId,
             trigger,
             status: "RUNNING",
-            data: (input ?? undefined) as any,
+            data: input as Prisma.InputJsonObject | undefined,
         },
     });
 

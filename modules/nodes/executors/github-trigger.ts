@@ -4,7 +4,7 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
         : undefined;
 }
 
-function flattenGithubEvent(payload: Record<string, any>) {
+function flattenGithubEvent(payload: Record<string, unknown>) {
     const issue = asRecord(payload.issue);
     const pullRequest = asRecord(payload.pull_request);
     const repository = asRecord(payload.repository);
@@ -40,7 +40,7 @@ function flattenGithubEvent(payload: Record<string, any>) {
 }
 
 /** GitHub trigger — live event on Execution.data; testJson for Run */
-export async function runGithubTrigger(config: any, item: any) {
+export async function runGithubTrigger(config: Record<string, string>, item: Record<string, unknown>) {
     const empty = !item || Object.keys(item).length === 0;
     const payload =
         empty && config.testJson?.trim()

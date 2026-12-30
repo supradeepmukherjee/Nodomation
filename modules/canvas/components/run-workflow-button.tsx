@@ -24,8 +24,8 @@ type RunWorkflowButtonProps = {
           const executionId = await triggerWorkflow(workflowId);
           onRunStarted?.(executionId);
           setMessage(`Run started (${executionId.slice(0, 8)}…)`);
-        } catch (err: any) {
-          setMessage(err?.message ?? "Run failed");
+        } catch (err) {
+          setMessage(err instanceof Error ? err.message : "Run failed");
         }
       });
     }

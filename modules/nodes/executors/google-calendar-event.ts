@@ -7,8 +7,8 @@ type NodeRunContext = {
 
 /** Create a Google Calendar event using the workflow owner's Better Auth Google account */
 export async function runGoogleCalendarEvent(
-    config: any,
-    item: any,
+    config: Record<string, string>,
+    item: Record<string, unknown>,
     ctx?: NodeRunContext,
 ) {
     if (!ctx?.userId) {

@@ -1,7 +1,7 @@
 import { interpolate } from "@/modules/engine/lib/template";
 
 /** HTTP Request — one fetch call, no abstractions */
-export async function runHttpRequest(config: any, item: any) {
+export async function runHttpRequest(config: Record<string, string>, item: Record<string, unknown>) {
     const url = interpolate(config.url ?? "", item);
     const method = config.method ?? "GET";
     const body =

@@ -1,7 +1,7 @@
 import { interpolate } from "@/modules/engine/lib/template";
 
 /** Map fields — one line per mapping: target: {{source}} */
-export async function runSetFields(config: any, item: any) {
+export async function runSetFields(config: Record<string, string>, item: Record<string, unknown>) {
     const result = { ...item };
 
     for (const line of (config.fields || "").split("\n")) {

@@ -1,7 +1,7 @@
 import { interpolate } from "@/modules/engine/lib/template";
 
 /** Create a GitHub issue — token in .env */
-export async function runGithubCreateIssue(config: any, item: any) {
+export async function runGithubCreateIssue(config: Record<string, string>, item: Record<string, unknown>) {
     const token = process.env.GITHUB_TOKEN;
     if (!token) throw new Error("GITHUB_TOKEN missing in .env");
 

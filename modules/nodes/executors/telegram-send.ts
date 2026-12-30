@@ -1,7 +1,7 @@
 import { interpolate } from "@/modules/engine/lib/template";
 
 /** Send a Telegram message via bot token in .env */
-export async function runTelegramSend(config: any, item: any) {
+export async function runTelegramSend(config: Record<string, string>, item: Record<string, unknown>) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     if (!token) throw new Error("TELEGRAM_BOT_TOKEN missing in .env");
 

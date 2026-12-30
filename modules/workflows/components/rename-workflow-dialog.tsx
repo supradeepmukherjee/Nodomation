@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { PencilEdit01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { renameWorkflow } from "@/modules/workflows/actions";
@@ -24,7 +24,11 @@ type RenameWorkflowDialogProps = {
     onOpenChange: (open: boolean) => void;
 };
 
-export function RenameWorkflowDialog({
+export function RenameWorkflowDialog(props: RenameWorkflowDialogProps) {
+    return <RenameDialog key={JSON.stringify([props.open, props.currentName])} {...props} />;
+}
+
+function RenameDialog({
     workflowId,
     currentName,
     open,
@@ -32,12 +36,6 @@ export function RenameWorkflowDialog({
 }: RenameWorkflowDialogProps) {
     const [name, setName] = useState(currentName);
     const [isPending, startTransition] = useTransition();
-
-    useEffect(() => {
-        if (open) {
-            setName(currentName);
-        }
-    }, [open, currentName]);
 
     function handleSubmit(event: React.FormEvent) {
         event.preventDefault();

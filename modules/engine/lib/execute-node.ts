@@ -1,3 +1,4 @@
+import type { Prisma } from "@/lib/generated/prisma/client";
 import prisma from "@/lib/db";
 import type { WorkflowNode } from "@/modules/canvas/lib/types";
 import type { WorkflowStateType } from "@/modules/engine/lib/state";
@@ -20,7 +21,7 @@ function getItemValue(item: Record<string, unknown>, field: string) {
     return value == null ? "" : String(value);
 }
 
-function pickBranch(nodeType: string, config: Record<string, string>, item: any) {
+function pickBranch(nodeType: string, config: Record<string, string>, item: Record<string, unknown>) {
     const value = getItemValue(item, config.field).trim();
 
     if (nodeType === "if") {
@@ -72,7 +73,7 @@ export async function executeCanvasNode(
                 where: { id: step.id },
                 data: {
                     status: "SUCCESS",
-                    output: output as any,
+                    output,
                     finishedAt: new Date(),
                 },
             });
@@ -92,7 +93,7 @@ export async function executeCanvasNode(
             where: { id: step.id },
             data: {
                 status: "SUCCESS",
-                output: item as any,
+                output: item as Prisma.InputJsonValue,
                 finishedAt: new Date(),
             },
         });
@@ -107,8 +108,8 @@ export async function executeCanvasNode(
             item,
             nodeResults: { [node.id]: item },
         };
-    } catch (err: any) {
-        const error = err?.message ?? String(err);
+    } catch (err) {
+        const error = err instanceof Error ? err.message : String(err);
 
         await prisma.executionStep.update({
             where: { id: step.id },

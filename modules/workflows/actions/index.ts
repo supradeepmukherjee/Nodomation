@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import prisma from "@/lib/db";
 import { requireAuth } from "@/modules/auth/actions";
 import { inngest } from "@/modules/inngest/client";
@@ -43,8 +44,8 @@ export async function createWorkflow(templateId?: string) {
         data: {
             name: template?.name ?? "Untitled workflow",
             userId: user.id,
-            nodes: (graph?.nodes ?? []) as any,
-            edges: (graph?.edges ?? []) as any,
+            nodes: (graph?.nodes ?? []) as unknown as Prisma.InputJsonArray,
+            edges: (graph?.edges ?? []) as unknown as Prisma.InputJsonArray,
         },
     });
 
@@ -123,7 +124,7 @@ export async function saveWorkflowGraph(
 
     await prisma.workflow.updateMany({
         where: { id, userId: user.id },
-        data: { nodes: nodes as any, edges: edges as any },
+        data: { nodes: nodes as Prisma.InputJsonValue, edges: edges as Prisma.InputJsonValue },
     });
 }
 

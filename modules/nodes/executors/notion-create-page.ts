@@ -11,7 +11,7 @@ function chunkText(text: string, max = NOTION_TEXT_LIMIT) {
 }
 
 /** Create a Notion page — token in .env */
-export async function runNotionCreatePage(config: any, item: any) {
+export async function runNotionCreatePage(config: Record<string, string>, item: Record<string, unknown>) {
     const token = process.env.NOTION_TOKEN;
     if (!token) throw new Error("NOTION_TOKEN missing in .env");
 

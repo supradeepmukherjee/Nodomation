@@ -12,7 +12,7 @@ export const WorkflowState = Annotation.Root({
         default: () => "",
     }),
     /** Output snapshot per node id */
-    nodeResults: Annotation<Record<string, any>>({
+    nodeResults: Annotation<Record<string, unknown>>({
         reducer: (prev, next) => ({ ...prev, ...next }),
         default: () => ({}),
     }),

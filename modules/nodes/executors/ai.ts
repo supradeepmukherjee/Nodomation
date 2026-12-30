@@ -1,9 +1,8 @@
-import { ChatAnthropic } from "@langchain/anthropic";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { ChatOpenAI } from "@langchain/openai";
 import { interpolate } from "@/modules/engine/lib/template";
 
-export async function runAI(config: any, item: any) {
+export async function runAI(config: Record<string, string>, item: Record<string, unknown>) {
     const prompt = interpolate(config.prompt ?? "", item);
     const provider = config.provider ?? "openai";
 

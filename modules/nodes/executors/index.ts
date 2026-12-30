@@ -16,7 +16,7 @@ export type NodeRunContext = {
 
 const EXECUTORS: Record<
   string,
-  (config: any, item: any, ctx?: NodeRunContext) => Promise<any>
+  (config: Record<string, string>, item: Record<string, unknown>, ctx?: NodeRunContext) => Promise<unknown>
 > = {
   "manual-trigger": runManualTrigger,
   "webhook-trigger": runWebhookTrigger,
@@ -33,8 +33,8 @@ const EXECUTORS: Record<
 
 export async function runNode(
   nodeType: string,
-  config: any,
-  item: any,
+  config: Record<string, string>,
+  item: Record<string, unknown>,
   ctx?: NodeRunContext,
 ) {
   const fn = EXECUTORS[nodeType];

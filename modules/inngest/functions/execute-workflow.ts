@@ -1,4 +1,3 @@
-import { step } from "inngest";
 import { inngest } from "../client";
 import { workflowTriggered } from "../events";
 import { runWorkflow } from "@/modules/engine/lib/run-workflow";
