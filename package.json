@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "playwright test",
     "dev": "next dev",
     "build": "next build",
